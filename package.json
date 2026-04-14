@@ -1,25 +1,51 @@
 {
   "name": "tsacnhsaves",
   "version": "0.1.0",
-  "description": "TypeScript library for reading Animal Crossing: New Horizons save files",
+  "description": "TypeScript library for reading Animal Crossing: New Horizons save files. Port of NHSE.Core.",
   "type": "module",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "import": "./dist/index.js",
-      "types": "./dist/index.d.ts"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
     }
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsc",
+    "prepublishOnly": "tsc",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "check": "biome check",
+    "check:fix": "biome check --write",
+    "format": "biome format --write",
+    "lint": "biome lint"
   },
-  "keywords": ["acnh", "animal-crossing", "save-editor"],
-  "license": "MIT",
+  "keywords": [
+    "acnh",
+    "animal-crossing",
+    "animal-crossing-new-horizons",
+    "save-editor",
+    "save-file",
+    "nhse"
+  ],
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KhloeLeclair/tsacnhsaves.git"
+  },
+  "bugs": {
+    "url": "https://github.com/KhloeLeclair/tsacnhsaves/issues"
+  },
+  "homepage": "https://github.com/KhloeLeclair/tsacnhsaves#readme",
   "packageManager": "pnpm@10.12.1",
   "devDependencies": {
+    "@biomejs/biome": "2.4.11",
     "@types/node": "^25.6.0",
     "typescript": "^6.0.2",
     "vitest": "^4.1.4"

@@ -16,5 +16,5 @@
     "forceConsistentCasingInFileNames": true
   },
   "include": ["src"],
-  "exclude": ["node_modules", "dist", "nhse-reference"]
+  "exclude": ["node_modules", "dist", "nhse-reference", "src/**/*.test.ts"]
 }
