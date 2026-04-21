@@ -5,6 +5,8 @@ export {
 	ACHIEVEMENT_MAX_COUNT,
 	getAchievementDefinition,
 	getCompletedMilestones,
+	getSatisfiedTiers,
+	isMilestoneSatisfied,
 	readAchievements,
 } from './achievements.js';
 export type { Building } from './building.js';

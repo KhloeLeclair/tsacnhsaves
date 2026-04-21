@@ -10,7 +10,7 @@ export const ACHIEVEMENT_MAX_COUNT = 512;
 export const ACHIEVEMENT_MILESTONES = 6;
 
 export interface AchievementEntry {
-	/** Current count/progress for this achievement. */
+	/** Current count/progress for this achievement. For bit-toggle milestones, each bit represents one tier. */
 	count: number;
 	/** Whether each milestone tier has been viewed/acknowledged. */
 	read: boolean[];
@@ -64,7 +64,17 @@ export function readAchievements(data: Uint8Array, offset: number): AchievementE
 	return entries;
 }
 
-/** Achievement definitions for known milestones. */
+/**
+ * Achievement definition.
+ *
+ * Mirrors NHSE.Core LifeSupportAchievement per-slot semantics: each entry in
+ * `thresholds` (length `milestoneCount`) is either a positive integer (the tier
+ * is satisfied when `count >= threshold`) or `0` (the tier is a bit-toggle —
+ * satisfied when bit `i` of `count` is set).
+ *
+ * In practice all in-game achievements are either all-counter or all-bitfield,
+ * but the per-slot model matches NHSE and handles any future mixed case.
+ */
 export interface AchievementDefinition {
 	index: number;
 	name: string;
@@ -72,28 +82,26 @@ export interface AchievementDefinition {
 	thresholds: number[];
 }
 
-/** Known achievement definitions (subset of key ones for collection tracking). */
+/**
+ * Achievement definitions ported from
+ * NHSE.Core/Structures/Records/LifeSupportAchievement.cs (LifeSupportAchievement.List).
+ *
+ * Gaps in the index space match NHSE exactly — those slots are unused by the
+ * game. 6-/4-/3-/2-tier all-zero entries are bit-toggle achievements (PlantFruit,
+ * CollectGoldTool, AttendFishingConvention, AttendInsectConvention, ChangeSymbol,
+ * ModifyIsland).
+ */
 export const ACHIEVEMENT_DEFINITIONS: AchievementDefinition[] = [
 	{ index: 0x00, name: 'CatchFish', milestoneCount: 5, thresholds: [10, 100, 500, 2000, 5000] },
 	{ index: 0x01, name: 'CatchInsect', milestoneCount: 5, thresholds: [10, 100, 500, 2000, 5000] },
-	{
-		index: 0x02,
-		name: 'CatchFishContinuously',
-		milestoneCount: 5,
-		thresholds: [5, 10, 30, 50, 100],
-	},
+	{ index: 0x02, name: 'CatchFishContinuously', milestoneCount: 3, thresholds: [10, 50, 100] },
 	{ index: 0x03, name: 'FillFishList', milestoneCount: 5, thresholds: [10, 20, 40, 60, 80] },
 	{ index: 0x04, name: 'FillInsectList', milestoneCount: 5, thresholds: [10, 20, 40, 60, 80] },
-	{ index: 0x05, name: 'FillShellList', milestoneCount: 1, thresholds: [0] },
-	{ index: 0x06, name: 'SellKabu', milestoneCount: 5, thresholds: [1, 10, 50, 100, 150] },
-	{ index: 0x07, name: 'BuyKabu', milestoneCount: 5, thresholds: [1, 10, 30, 50, 100] },
-	{
-		index: 0x08,
-		name: 'PlantFlowerSeed',
-		milestoneCount: 5,
-		thresholds: [10, 50, 100, 200, 500],
-	},
-	{ index: 0x09, name: 'PlantFruitTrees', milestoneCount: 5, thresholds: [1, 10, 20, 50, 100] },
+	{ index: 0x05, name: 'ShootDownBalloon', milestoneCount: 5, thresholds: [5, 20, 50, 100, 300] },
+	{ index: 0x06, name: 'PlantFlowerSeed', milestoneCount: 5, thresholds: [10, 50, 100, 200, 300] },
+	{ index: 0x07, name: 'PlantFruit', milestoneCount: 6, thresholds: [0, 0, 0, 0, 0, 0] },
+	{ index: 0x08, name: 'PlantTreeSeedling', milestoneCount: 3, thresholds: [5, 10, 30] },
+	{ index: 0x09, name: 'BuyKabu', milestoneCount: 1, thresholds: [1] },
 	{
 		index: 0x0a,
 		name: 'HowmuchSellKabu',
@@ -104,142 +112,168 @@ export const ACHIEVEMENT_DEFINITIONS: AchievementDefinition[] = [
 		index: 0x0b,
 		name: 'HowmuchBuyItem',
 		milestoneCount: 5,
-		thresholds: [5000, 50000, 200000, 1000000, 5000000],
+		thresholds: [5000, 50000, 500000, 2000000, 5000000],
 	},
-	{ index: 0x0c, name: 'WaterPlant', milestoneCount: 5, thresholds: [10, 50, 100, 200, 500] },
-	{ index: 0x0d, name: 'CatchTrash', milestoneCount: 5, thresholds: [3, 10, 20, 50, 100] },
-	{ index: 0x0e, name: 'HaveGoldTool', milestoneCount: 6, thresholds: [0] },
-	{ index: 0x0f, name: 'DIY', milestoneCount: 5, thresholds: [5, 50, 200, 1000, 3000] },
-	{
-		index: 0x10,
-		name: 'FurnitureReMakeCount',
-		milestoneCount: 5,
-		thresholds: [5, 20, 50, 100, 200],
-	},
-	{ index: 0x11, name: 'ShellFountainCount', milestoneCount: 1, thresholds: [0] },
-	{
-		index: 0x12,
-		name: 'CatchBeachShell',
-		milestoneCount: 5,
-		thresholds: [10, 50, 200, 500, 1000],
-	},
-	{ index: 0x13, name: 'FillFossilList', milestoneCount: 5, thresholds: [5, 15, 30, 50, 73] },
-	{ index: 0x14, name: 'FillMuseumFish', milestoneCount: 5, thresholds: [5, 20, 40, 60, 80] },
-	{ index: 0x15, name: 'FillMuseumInsect', milestoneCount: 5, thresholds: [5, 20, 40, 60, 80] },
-	{ index: 0x16, name: 'FillMuseumFossil', milestoneCount: 5, thresholds: [5, 15, 30, 50, 73] },
-	{ index: 0x17, name: 'VisitorCountHouse', milestoneCount: 5, thresholds: [1, 3, 10, 20, 30] },
-	{ index: 0x18, name: 'BootHouseLevel', milestoneCount: 6, thresholds: [0] },
-	{
-		index: 0x19,
-		name: 'HouseStorageCount',
-		milestoneCount: 5,
-		thresholds: [50, 100, 200, 300, 500],
-	},
-	{
-		index: 0x1a,
-		name: 'PlaceFurnitureMyHouse',
-		milestoneCount: 5,
-		thresholds: [5, 15, 30, 100, 150],
-	},
-	{
-		index: 0x1b,
-		name: 'PlaceFurnitureOutdoors',
-		milestoneCount: 5,
-		thresholds: [10, 30, 100, 150, 200],
-	},
-	{ index: 0x1c, name: 'FillCatalog', milestoneCount: 5, thresholds: [100, 200, 300, 400, 500] },
-	{ index: 0x1d, name: 'PlayerBirthday', milestoneCount: 1, thresholds: [0] },
-	{ index: 0x1e, name: 'UpdateMyDesign', milestoneCount: 5, thresholds: [1, 10, 20, 30, 50] },
+	{ index: 0x0c, name: 'BuyItemRcm', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x0d, name: 'SellItemRcm', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x0e, name: 'RemakeFurniture', milestoneCount: 5, thresholds: [5, 20, 50, 100, 200] },
+	{ index: 0x0f, name: 'FillCatalog', milestoneCount: 5, thresholds: [100, 200, 300, 400, 500] },
+	{ index: 0x10, name: 'BuyItemCatalog', milestoneCount: 5, thresholds: [1, 20, 50, 100, 200] },
+	{ index: 0x11, name: 'GotoTotakekeShow', milestoneCount: 5, thresholds: [1, 10, 30, 60, 100] },
+	{ index: 0x12, name: 'VisitAnotherIsland', milestoneCount: 3, thresholds: [1, 5, 10] },
+	{ index: 0x13, name: 'InviteFriend', milestoneCount: 3, thresholds: [1, 5, 10] },
+	{ index: 0x15, name: 'DayPlayed', milestoneCount: 5, thresholds: [3, 20, 50, 100, 300] },
+	{ index: 0x17, name: 'WaterPlant', milestoneCount: 5, thresholds: [10, 50, 100, 500, 1000] },
+	{ index: 0x18, name: 'BeStungbyWasp', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x19, name: 'CatchSeminonukegara', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x1a, name: 'CatchNomi', milestoneCount: 3, thresholds: [1, 5, 10] },
+	{ index: 0x1b, name: 'BeStungbyPoisonousInsect', milestoneCount: 1, thresholds: [1] },
 	{ index: 0x1f, name: 'FillReactionList', milestoneCount: 5, thresholds: [1, 10, 20, 30, 42] },
-	{ index: 0x20, name: 'Fall_Pitfall', milestoneCount: 5, thresholds: [1, 3, 5, 10, 20] },
-	{ index: 0x21, name: 'StungByBee', milestoneCount: 5, thresholds: [1, 3, 5, 10, 20] },
-	{ index: 0x22, name: 'StungByScorpion', milestoneCount: 1, thresholds: [0] },
-	{ index: 0x23, name: 'SellFruit', milestoneCount: 5, thresholds: [20, 100, 500, 2000, 5000] },
-	{ index: 0x24, name: 'VisitorCountTown', milestoneCount: 5, thresholds: [1, 5, 10, 20, 30] },
-	{ index: 0x25, name: 'LetterSent', milestoneCount: 5, thresholds: [5, 20, 50, 100, 200] },
-	{ index: 0x26, name: 'LetterReceived', milestoneCount: 5, thresholds: [5, 20, 50, 100, 200] },
-	{ index: 0x27, name: 'TalkVillager', milestoneCount: 5, thresholds: [10, 50, 200, 500, 1000] },
-	{
-		index: 0x28,
-		name: 'SellAtShop',
-		milestoneCount: 5,
-		thresholds: [20, 200, 1000, 5000, 10000],
-	},
-	{ index: 0x29, name: 'BuyAtShop', milestoneCount: 5, thresholds: [20, 100, 500, 2000, 5000] },
-	{ index: 0x2a, name: 'TreasureHunt', milestoneCount: 5, thresholds: [1, 10, 30, 50, 100] },
-	{ index: 0x2b, name: 'WriteBottleLetter', milestoneCount: 5, thresholds: [1, 10, 30, 50, 100] },
-	{ index: 0x2c, name: 'ReadBottleLetter', milestoneCount: 5, thresholds: [1, 10, 30, 50, 100] },
-	{ index: 0x2d, name: 'Shoot', milestoneCount: 5, thresholds: [5, 20, 50, 100, 300] },
-	{ index: 0x2e, name: 'TreeShakeItem', milestoneCount: 5, thresholds: [5, 20, 50, 100, 500] },
-	{ index: 0x2f, name: 'ChangeClothes', milestoneCount: 5, thresholds: [10, 30, 50, 100, 200] },
-	{ index: 0x30, name: 'ShopBelowPrice', milestoneCount: 5, thresholds: [10, 50, 100, 200, 500] },
-	{ index: 0x31, name: 'ShopHighPrice', milestoneCount: 5, thresholds: [10, 50, 100, 200, 500] },
-	{ index: 0x32, name: 'DailyLogCount', milestoneCount: 5, thresholds: [3, 10, 20, 50, 100] },
-	{
-		index: 0x33,
-		name: 'WalkCount',
-		milestoneCount: 5,
-		thresholds: [5000, 50000, 200000, 500000, 1000000],
-	},
-	{ index: 0x34, name: 'NPC_Totakeke', milestoneCount: 5, thresholds: [1, 10, 20, 30, 50] },
-	{ index: 0x35, name: 'RainbowCount', milestoneCount: 1, thresholds: [0] },
-	{ index: 0x36, name: 'NPC_RollanC', milestoneCount: 5, thresholds: [1, 5, 10, 20, 30] },
+	{ index: 0x20, name: 'CatchTrash', milestoneCount: 3, thresholds: [3, 10, 20] },
+	{ index: 0x21, name: 'PayImmigrationCost', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x22, name: 'RepayLoan', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x23, name: 'UseMydesign', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x24, name: 'UseMydesignPRO', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x25, name: 'SellWeed', milestoneCount: 5, thresholds: [50, 200, 1000, 2000, 3000] },
+	{ index: 0x27, name: 'CollectGoldTool', milestoneCount: 6, thresholds: [0, 0, 0, 0, 0, 0] },
+	{ index: 0x28, name: 'GetSRankonHHA', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x29, name: 'AttendFishingConvention', milestoneCount: 4, thresholds: [0, 0, 0, 0] },
+	{ index: 0x2a, name: 'AttendInsectConvention', milestoneCount: 4, thresholds: [0, 0, 0, 0] },
+	{ index: 0x2b, name: 'HelpGul', milestoneCount: 3, thresholds: [1, 10, 20] },
+	{ index: 0x2c, name: 'HelpGst', milestoneCount: 3, thresholds: [1, 10, 20] },
+	{ index: 0x2d, name: 'MakePerfectSnowball', milestoneCount: 3, thresholds: [1, 10, 20] },
+	{ index: 0x2e, name: 'ReachMyBirthday', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x2f, name: 'CelebrateVillagersBithday', milestoneCount: 3, thresholds: [1, 10, 20] },
+	{ index: 0x30, name: 'AttendCountdownParty', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x31, name: 'BreakTool', milestoneCount: 5, thresholds: [1, 20, 50, 100, 200] },
+	{ index: 0x32, name: 'SendLetter', milestoneCount: 5, thresholds: [5, 20, 50, 100, 200] },
+	{ index: 0x33, name: 'MakePitfall', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x34, name: 'FallintoPitfall', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x35, name: 'ImmigratetoIsland', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x36, name: 'BeFriendwithVillager', milestoneCount: 3, thresholds: [1, 2, 3] },
 	{ index: 0x37, name: 'FillRecipeList', milestoneCount: 5, thresholds: [10, 50, 100, 150, 200] },
-	{
-		index: 0x38,
-		name: 'AchieveAppQuest_LV5',
-		milestoneCount: 5,
-		thresholds: [5, 20, 50, 100, 200],
-	},
-	{ index: 0x39, name: 'UseStarWand', milestoneCount: 1, thresholds: [0] },
+	{ index: 0x38, name: 'BootPhone', milestoneCount: 1, thresholds: [1000] },
+	{ index: 0x39, name: 'StrikeRock8Times', milestoneCount: 1, thresholds: [1] },
 	{
 		index: 0x3a,
 		name: 'AchieveAppQuest',
 		milestoneCount: 5,
 		thresholds: [5, 50, 200, 1000, 3000],
 	},
-	{ index: 0x3b, name: 'FenceCount', milestoneCount: 5, thresholds: [10, 50, 100, 200, 500] },
-	{ index: 0x3c, name: 'SetupBridge', milestoneCount: 5, thresholds: [1, 2, 3, 5, 8] },
-	{ index: 0x3d, name: 'SetupSlope', milestoneCount: 5, thresholds: [1, 2, 3, 5, 8] },
-	{ index: 0x3e, name: 'SellWeed', milestoneCount: 5, thresholds: [50, 200, 1000, 2000, 3000] },
-	{ index: 0x3f, name: 'DesignatedPlant', milestoneCount: 5, thresholds: [1, 10, 30, 50, 100] },
 	{
-		index: 0x40,
-		name: 'SellShellPrice',
+		index: 0x3b,
+		name: 'AchieveVillagersQuest',
 		milestoneCount: 5,
-		thresholds: [1000, 5000, 30000, 100000, 500000],
+		thresholds: [1, 10, 50, 100, 300],
 	},
-	{ index: 0x41, name: 'PullWeed', milestoneCount: 5, thresholds: [50, 200, 1000, 2000, 3000] },
-	{ index: 0x42, name: 'EatFruit', milestoneCount: 5, thresholds: [1, 10, 20, 50, 100] },
-	{ index: 0x43, name: 'BreakRock', milestoneCount: 5, thresholds: [1, 20, 50, 100, 200] },
-	{ index: 0x44, name: 'LandMaking', milestoneCount: 5, thresholds: [1, 50, 200, 1000, 3000] },
-	{ index: 0x45, name: 'PhotoStudio', milestoneCount: 5, thresholds: [1, 5, 10, 30, 100] },
-	{ index: 0x46, name: 'CatchDiving', milestoneCount: 5, thresholds: [1, 10, 50, 200, 500] },
-	{ index: 0x47, name: 'FillDivingList', milestoneCount: 5, thresholds: [5, 10, 20, 30, 40] },
-	{ index: 0x48, name: 'FillMuseumArt', milestoneCount: 5, thresholds: [1, 5, 15, 30, 43] },
-	{ index: 0x49, name: 'FillMuseumDiving', milestoneCount: 5, thresholds: [5, 10, 20, 30, 40] },
-	{ index: 0x4a, name: 'DreamLuna', milestoneCount: 5, thresholds: [1, 5, 10, 20, 30] },
-	{ index: 0x6b, name: 'Cooking', milestoneCount: 5, thresholds: [5, 50, 200, 500, 1000] },
+	{ index: 0x3c, name: 'DigBell', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x3d, name: 'DigFossil', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x3e, name: 'JudgeFossil', milestoneCount: 5, thresholds: [5, 30, 100, 300, 500] },
+	{ index: 0x3f, name: 'DigShell', milestoneCount: 5, thresholds: [5, 20, 50, 100, 200] },
+	{ index: 0x40, name: 'PutFurnitureOutside', milestoneCount: 1, thresholds: [10] },
+	{ index: 0x43, name: 'StrikeWood', milestoneCount: 5, thresholds: [20, 100, 500, 2000, 5000] },
+	{ index: 0x44, name: 'GreetAllVillager', milestoneCount: 5, thresholds: [1, 10, 20, 30, 50] },
+	{ index: 0x45, name: 'SellShell', milestoneCount: 5, thresholds: [10, 50, 200, 500, 1000] },
+	{ index: 0x46, name: 'SellFruit', milestoneCount: 5, thresholds: [20, 100, 500, 1000, 3000] },
+	{ index: 0x47, name: 'CatchBeeContinuously', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x48, name: 'DIYTool', milestoneCount: 5, thresholds: [5, 50, 200, 1000, 3000] },
+	{ index: 0x49, name: 'DIYFurniture', milestoneCount: 5, thresholds: [5, 50, 200, 1000, 3000] },
+	{ index: 0x4b, name: 'TakePicture', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x4c, name: 'BootPhoneBeginner', milestoneCount: 1, thresholds: [10] },
+	{ index: 0x4d, name: 'HouseStorageItem', milestoneCount: 5, thresholds: [20, 50, 100, 200, 300] },
 	{
-		index: 0x6c,
-		name: 'FillCookRecipeList',
+		index: 0x4e,
+		name: 'PlaceFurnitureMyHouse',
 		milestoneCount: 5,
-		thresholds: [10, 30, 50, 80, 100],
+		thresholds: [5, 15, 30, 100, 150],
 	},
-	{ index: 0x6d, name: 'CollectGyroid', milestoneCount: 5, thresholds: [1, 20, 50, 100, 189] },
+	{
+		index: 0x4f,
+		name: 'FallFurnitureLeaf',
+		milestoneCount: 5,
+		thresholds: [1, 10, 20, 50, 100],
+	},
+	{ index: 0x50, name: 'DropPresentinWater', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x51, name: 'ReformMyHome', milestoneCount: 3, thresholds: [1, 3, 5] },
+	{ index: 0x52, name: 'ExtendMyHome', milestoneCount: 5, thresholds: [1, 2, 5, 6, 7] },
+	{ index: 0x53, name: 'PostMessageBoard', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x54, name: 'UseCloset', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x55, name: 'PrayShootingStar', milestoneCount: 3, thresholds: [1, 30, 200] },
+	{ index: 0x56, name: 'ChangeSymbol', milestoneCount: 2, thresholds: [0, 0] },
+	{ index: 0x57, name: 'UpdatePassport', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x58, name: 'ModifyIsland', milestoneCount: 3, thresholds: [0, 0, 0] },
+	{ index: 0x59, name: 'BuildFence', milestoneCount: 1, thresholds: [20] },
+	{ index: 0x5a, name: 'DonateFake', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x5b, name: 'BuyatTsunekichiShop', milestoneCount: 3, thresholds: [1, 10, 20] },
+	{ index: 0x5c, name: 'PlantBushSeedling', milestoneCount: 3, thresholds: [1, 5, 20] },
+	{ index: 0x5f, name: 'FillSeafoodList', milestoneCount: 5, thresholds: [5, 10, 20, 30, 40] },
+	{ index: 0x60, name: 'GiveScallopsToSeo', milestoneCount: 3, thresholds: [1, 10, 20] },
+	{ index: 0x62, name: 'CatchSeafood', milestoneCount: 5, thresholds: [5, 50, 250, 1000, 2500] },
+	{
+		index: 0x64,
+		name: 'PlantVegetableSeedling',
+		milestoneCount: 5,
+		thresholds: [5, 20, 50, 100, 200],
+	},
+	{
+		index: 0x66,
+		name: 'HarvestVegetable',
+		milestoneCount: 5,
+		thresholds: [10, 50, 150, 500, 1000],
+	},
+	{ index: 0x67, name: 'VisitKappeiTour', milestoneCount: 5, thresholds: [3, 10, 20, 30, 50] },
+	{ index: 0x68, name: 'FillGyroidList', milestoneCount: 3, thresholds: [5, 15, 20] },
+	{ index: 0x69, name: 'FillCookingList', milestoneCount: 3, thresholds: [10, 30, 50] },
+	{ index: 0x6a, name: 'DigGyroid', milestoneCount: 1, thresholds: [1] },
+	{ index: 0x6b, name: 'CookFood', milestoneCount: 5, thresholds: [5, 30, 100, 300, 500] },
+	{ index: 0x6c, name: 'DrinkCoffee', milestoneCount: 5, thresholds: [5, 10, 20, 30, 50] },
+	{
+		index: 0x6d,
+		name: 'JoinRadioGymnastics',
+		milestoneCount: 5,
+		thresholds: [3, 10, 20, 30, 50],
+	},
 	{ index: 0x6e, name: 'DIYTrade', milestoneCount: 5, thresholds: [5, 50, 150, 300, 500] },
-	{ index: 0x6f, name: 'StretchCount', milestoneCount: 5, thresholds: [1, 20, 50, 100, 200] },
-	{
-		index: 0x70,
-		name: 'RadioGymnasticsCount',
-		milestoneCount: 5,
-		thresholds: [1, 10, 30, 50, 100],
-	},
+	{ index: 0x6f, name: 'GuideNoRoomNPC', milestoneCount: 3, thresholds: [1, 5, 10] },
+	{ index: 0x70, name: 'CoordinateHotelRoom', milestoneCount: 3, thresholds: [1, 5, 20] },
 ];
 
 /** Look up an achievement definition by index. */
 export function getAchievementDefinition(index: number): AchievementDefinition | undefined {
 	return ACHIEVEMENT_DEFINITIONS.find((d) => d.index === index);
+}
+
+/**
+ * Returns true if milestone tier `tierIndex` (0-based) is satisfied by `count`.
+ *
+ * Mirrors NHSE.Core LifeSupportAchievement.GetIsSatisfied: a positive threshold
+ * uses `count >= threshold`; a 0 threshold is a bit-toggle test on bit `tierIndex`.
+ */
+export function isMilestoneSatisfied(
+	count: number,
+	threshold: number,
+	tierIndex: number,
+): boolean {
+	if (threshold > 0) return count >= threshold;
+	return ((count >>> tierIndex) & 1) !== 0;
+}
+
+/**
+ * Returns the 1-based tier numbers that are satisfied for `entry` under `def`.
+ *
+ * Preferred over {@link getCompletedMilestones} when callers need the explicit
+ * list of completed tiers (e.g. to render tier dots or persist per-tier state).
+ */
+export function getSatisfiedTiers(
+	entry: AchievementEntry,
+	def: AchievementDefinition,
+): number[] {
+	const tiers: number[] = [];
+	for (let i = 0; i < def.milestoneCount; i++) {
+		const threshold = def.thresholds[i] ?? 0;
+		if (isMilestoneSatisfied(entry.count, threshold, i)) tiers.push(i + 1);
+	}
+	return tiers;
 }
 
 /** Get the completed milestone count for an achievement entry. */
@@ -249,14 +283,8 @@ export function getCompletedMilestones(
 ): number {
 	let completed = 0;
 	for (let i = 0; i < def.milestoneCount; i++) {
-		const threshold = def.thresholds[i];
-		if (threshold === undefined) break;
-		if (threshold === 0) {
-			// Bit-toggle milestone
-			if ((entry.count & (1 << i)) !== 0) completed++;
-		} else {
-			if (entry.count >= threshold) completed++;
-		}
+		const threshold = def.thresholds[i] ?? 0;
+		if (isMilestoneSatisfied(entry.count, threshold, i)) completed++;
 	}
 	return completed;
 }
